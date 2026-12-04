@@ -21,12 +21,22 @@ pipeline {
             }
         }
 
-        stage('Docker Deploy') {
+        stage('Transfer Docker Image') {
             steps {
                 sh '''
-                    docker stop nginx-container || true
-                    docker rm nginx-container || true
-                    docker run -d --name nginx-container -p 80:80 my-nginx-app:latest
+                    docker save my-nginx-app:latest | ssh -i /var/lib/jenkins/.ssh/app_server_key -o StrictHostKeyChecking=accept-new ec2-user@172.31.25.240 'docker load'
+                '''
+            }
+        }
+
+        stage('Remote Docker Deploy') {
+            steps {
+                sh '''
+                    ssh -i /var/lib/jenkins/.ssh/app_server_key ec2-user@172.31.25.240 '
+                        docker stop nginx-app || true
+                        docker rm nginx-app || true
+                        docker run -d --name nginx-app -p 80:80 my-nginx-app:latest
+                    '
                 '''
             }
         }
